@@ -1,0 +1,125 @@
+;Quadruple - [VARGLOBAL t, 0, null]
+MOVE #0, /65535
+;Quadruple - [VARGLOBAL x, 0, null]
+MOVE #0, /65534
+;Quadruple - [WRITESTRING L_0, null, null]
+WRSTR /L_0
+;Quadruple - [MV T_0, 0, null]
+MOVE #0, /65533
+;Quadruple - [MVA T_1, t, null]
+MOVE #65535, /65532
+;Quadruple - [STP T_1, T_0, null]
+MOVE /65532, .R1
+MOVE /65533, [.R1]
+;Quadruple - [WRITESTRING L_1, null, null]
+WRSTR /L_1
+;Quadruple - [MV T_2, t, null]
+MOVE /65535, /65531
+;Quadruple - [MV T_3, 1, null]
+MOVE #1, /65530
+;Quadruple - [MV T_4, 1, null]
+MOVE #1, /65529
+;Quadruple - [AND T_5, T_3, T_4]
+AND /65530, /65529
+MOVE .A , /65528
+;Quadruple - [AND T_6, T_2, T_5]
+AND /65531, /65528
+MOVE .A , /65527
+;Quadruple - [BRF T_6, L_3, null]
+CMP /65527, #0 
+BZ /L_3
+;Quadruple - [WRITESTRING L_2, null, null]
+WRSTR /L_2
+;Quadruple - [INL L_3, null, null]
+L_3:
+;Quadruple - [NOP null, null, null]
+NOP
+;Quadruple - [MV T_7, 1, null]
+MOVE #1, /65526
+;Quadruple - [MVA T_8, x, null]
+MOVE #65534, /65525
+;Quadruple - [STP T_8, T_7, null]
+MOVE /65525, .R1
+MOVE /65526, [.R1]
+;Quadruple - [WRITESTRING L_4, null, null]
+WRSTR /L_4
+;Quadruple - [MV T_9, x, null]
+MOVE /65534, /65524
+;Quadruple - [MV T_10, 1, null]
+MOVE #1, /65523
+;Quadruple - [GR T_11, T_9, T_10]
+CMP /65524, /65523
+MOVE #0, /65522
+BN /NEGATIVO0 
+BZ /NEGATIVO0 
+MOVE #1, /65522
+NEGATIVO0:
+;Quadruple - [BRF T_11, L_6, null]
+CMP /65522, #0 
+BZ /L_6
+;Quadruple - [WRITESTRING L_5, null, null]
+WRSTR /L_5
+;Quadruple - [INL L_6, null, null]
+L_6:
+;Quadruple - [NOP null, null, null]
+NOP
+;Quadruple - [WRITESTRING L_7, null, null]
+WRSTR /L_7
+;Quadruple - [MV T_12, x, null]
+MOVE /65534, /65521
+;Quadruple - [MV T_13, 1, null]
+MOVE #1, /65520
+;Quadruple - [EQ T_14, T_12, T_13]
+CMP /65521, /65520
+MOVE #0, /65519
+BZ /EQ_TRUE0 
+BR /EQ_END0 
+EQ_TRUE0: 
+MOVE #1, /65519
+EQ_END0:
+;Quadruple - [NOT T_14, T_14, null]
+CMP /65519, #0 
+BZ /ZERO0 
+MOVE #0, /65519
+BR /ONE0 
+ZERO0: 
+MOVE #1, /65519
+ONE0:
+;Quadruple - [BRF T_14, L_9, null]
+CMP /65519, #0 
+BZ /L_9
+;Quadruple - [WRITESTRING L_8, null, null]
+WRSTR /L_8
+;Quadruple - [INL L_9, null, null]
+L_9:
+;Quadruple - [NOP null, null, null]
+NOP
+;HALT
+HALT
+;Quadruple - [CADENA IF OPERADORES\n, L_0, null]
+L_0: DATA "IF OPERADORES\n" 
+
+;Quadruple - [CADENA t(cierto):, L_1, null]
+L_1: DATA "t(cierto):" 
+
+;Quadruple - [CADENA cierto\n, L_2, null]
+L_2: DATA "cierto\n" 
+
+;Quadruple - [CADENA x mayor (cierto):, L_4, null]
+L_4: DATA "x mayor (cierto):" 
+
+;Quadruple - [CADENA cierto\n, L_5, null]
+L_5: DATA "cierto\n" 
+
+;Quadruple - [CADENA x desigual (cierto):, L_7, null]
+L_7: DATA "x desigual (cierto):" 
+
+;Quadruple - [CADENA cierto, L_8, null]
+L_8: DATA "cierto" 
+
+;Quadruple - [CADENA True, L_true, null]
+L_true: DATA "True" 
+
+;Quadruple - [CADENA False, L_false, null]
+L_false: DATA "False" 
+

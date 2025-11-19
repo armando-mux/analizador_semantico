@@ -1,0 +1,1546 @@
+package compiler.syntax;
+
+
+import java_cup.runtime.Symbol;
+import java.util.*;
+
+import es.uned.lsi.compiler.lexical.*;
+import es.uned.lsi.compiler.code.*;
+import es.uned.lsi.compiler.intermediate.*;
+import es.uned.lsi.compiler.semantic.*;
+import es.uned.lsi.compiler.semantic.symbol.*;
+import es.uned.lsi.compiler.semantic.type.*;
+import es.uned.lsi.compiler.syntax.*;
+
+import compiler.CompilerContext;
+import compiler.lexical.*;
+import compiler.syntax.nonTerminal.*;
+import compiler.semantic.symbol.*;
+import compiler.semantic.type.*;
+import compiler.intermediate.*;
+import compiler.code.*;
+
+
+action code {:
+	
+	SyntaxErrorManager   syntaxErrorManager   = CompilerContext.getSyntaxErrorManager();
+	SemanticErrorManager semanticErrorManager = CompilerContext.getSemanticErrorManager ();
+	ScopeManagerIF       scopeManager         = CompilerContext.getScopeManager ();
+	FinalCodeFactoryIF   finalCodeFactory     = CompilerContext.getFinalCodeFactory ();
+	
+	List<QuadrupleIF> listaCadenas = new ArrayList<QuadrupleIF>();
+:}	
+
+parser code {:
+	SyntaxErrorManager syntaxErrorManager = CompilerContext.getSyntaxErrorManager();
+	
+	public void syntax_error(Symbol symbol)
+	{ 
+	    Token token = (Token) symbol.value;
+	    syntaxErrorManager.syntaxError ("Error sintactico", token);	    
+	}
+		
+	public void unrecovered_syntax_error(java_cup.runtime.Symbol symbol)
+	{	
+	    Token token = (Token) symbol.value;
+	    syntaxErrorManager.syntaxFatalError ("Error fatal", token);
+	}
+:}
+
+// TERMINALES
+
+terminal Token MULT;
+terminal Token MINUS;
+terminal Token MAYOR;
+terminal Token DISTINTO;
+terminal Token ASIGNACION;
+terminal Token ACCESO;
+terminal Token PARENTESISAP;
+terminal Token PARENTESISCIERRE;
+terminal Token DELIMCOMENTARIO;
+terminal Token DELIMCADENA;
+terminal Token DELIMLISTA;
+terminal Token DELIMPUNTOCOMA;
+terminal Token DELIMTIPO;
+terminal Token ENTERO;
+terminal Token BOOLEANO;
+terminal Token CADENACARACTERES;
+terminal Token IDENTIFICADOR;
+terminal Token CONSTANT;
+terminal Token AND;
+terminal Token PUTLINE;
+terminal Token WHILE;
+terminal Token ELSE;
+terminal Token RETURN;
+terminal Token IF;
+terminal Token PROCEDURE;
+terminal Token RECORD;
+terminal Token FUNCTION;
+terminal Token IS;
+terminal Token THEN;
+terminal Token INTEGER;
+terminal Token BOOLEAN;
+terminal Token END;
+terminal Token BEGIN;
+terminal Token LOOP;
+terminal Token OUT;
+terminal Token TYPE;
+terminal Token IDERR;
+
+
+
+
+// NO TERMINALES
+
+non terminal  			program;
+non terminal Axiom		axiom;
+non terminal    Declaraciones        declaraciones;
+non terminal     Cuerpo       cuerpo;
+non terminal     DeclConstantes       declConstantes;
+non terminal     GrupoDeclaraciones1       grupoDeclaraciones1;
+non terminal      DeclTipos      declTipos;
+non terminal    GrupoDeclaraciones2        grupoDeclaraciones2;
+non terminal    DeclVariables        declVariables;
+non terminal    GrupoDeclaraciones3        grupoDeclaraciones3;
+non terminal      DeclSubprogramas      declSubprogramas;
+non terminal            constante;
+non terminal  Literal          literal;
+non terminal     DeclTipo       declTipo;
+non terminal   DeclCampos         declCampos;
+non terminal   DeclCampo         declCampo;
+non terminal    Tipo        tipo;
+non terminal     DeclVariable       declVariable;
+non terminal     DeclSubprograma       declSubprograma;
+non terminal    DeclFunction        declFunction;
+non terminal      DeclProcedimiento      declProcedimiento;
+non terminal      DeclParametros      declParametros;
+non terminal     TipoRetorno       tipoRetorno;
+non terminal      DeclaracionesFunction      declaracionesFunction;
+non terminal       CuerpoFunction     cuerpoFunction;
+non terminal    DeclParametro        declParametro;
+non terminal    ListaParametros        listaParametros;
+non terminal     Sentencias       sentencias;
+non terminal    Sentencia        sentencia;
+non terminal      SentenciaPutLine      sentenciaPutLine;
+non terminal     SentenciaAsignacion       sentenciaAsignacion;
+non terminal     SentenciaIf       sentenciaIf;
+non terminal     SentenciaWhile       sentenciaWhile;
+non terminal        SentenciaReturn    sentenciaReturn;
+non terminal    SentenciaProcedimiento        sentenciaProcedimiento;
+non terminal     Ref       ref;
+non terminal     Expresion       expresion;
+non terminal    ExpresionAccesoRegistro        expresionAccesoRegistro;
+non terminal        Parametro    parametro;
+non terminal    ExprFuncion        exprFuncion;
+non terminal    OperadorLogico        operadorLogico;
+non terminal     OperadorRelacional       operadorRelacional;
+non terminal      OperadorAritmetico      operadorAritmetico;
+non terminal     Operando      operando;
+non terminal    ListaParametrosInvocacion        listaParametrosInvocacion;
+
+
+
+// RELACIONES DE PRECEDENCIA Y ASOCIATIVIDAD
+
+precedence left     AND;
+precedence left     DISTINTO;
+precedence left     MAYOR;
+precedence left     MINUS;
+precedence left     MULT;
+precedence left     IDENTIFICADOR, ACCESO, PARENTESISAP, PARENTESISCIERRE;
+
+
+
+// REGLAS DE PRODUCCIÓN
+
+
+start with program;
+
+program ::= 
+  {: 
+        syntaxErrorManager.syntaxInfo ("Starting parsing..."); 
+   :}
+  axiom:ax
+  {:   		
+  		// Acciones semanticas como reservar direcciones, copiar las tablas de simbolos y tipos 
+  		// y pasar el codigo intermedio de axiom a finalfactoryCode
+  		
+  		List<ScopeIF> scopes = scopeManager.getAllScopes();
+  		for(ScopeIF scope:scopes) {
+  			int direccionEstatica = 65535;
+  			List<SymbolIF> simbolos = scope.getSymbolTable().getSymbols();
+  			for (SymbolIF simbolo:simbolos) {
+  				if (simbolo instanceof SymbolVariable) {
+  					int desplazamiento;
+  					((SymbolVariable)simbolo).setAddress(direccionEstatica);
+  					if (simbolo.getType() instanceof TypeRecord) {
+  						desplazamiento = ((TypeRecord)simbolo.getType()).getSize();
+  					} else {
+  						desplazamiento = 1;
+  					}
+  					direccionEstatica = direccionEstatica - desplazamiento;
+  				}
+  				if (simbolo instanceof SymbolConstant) {
+  					((SymbolConstant)simbolo).setAddress(direccionEstatica);
+  					direccionEstatica = direccionEstatica - 1;
+  				}
+  			}
+  			List<TemporalIF> temporales = scope.getTemporalTable().getTemporals();
+  			for (TemporalIF t:temporales) {
+  				if (t instanceof Temporal) {
+  					((Temporal)t).setAddress(direccionEstatica);
+  					direccionEstatica = direccionEstatica - 1;
+  				}
+  			}
+  		}
+  		
+		for (ScopeIF scope: scopes) { 
+			IntermediateCodeBuilder cb = new IntermediateCodeBuilder(scope); 
+ 			if (scope.getLevel () == 0) { 
+  				List<SymbolIF> simbolos = scope.getSymbolTable().getSymbols(); 
+  				for (SymbolIF simbolo: simbolos) {   
+   					if (simbolo instanceof SymbolVariable || simbolo instanceof SymbolConstant) {  //Comprobar si el simbolo es una variable o constante 
+						if( simbolo instanceof SymbolVariable) {
+							int direccion = ((SymbolVariable)simbolo).getAddress(); 
+    						Variable var = new Variable(simbolo.getName(), simbolo.getScope());
+    						var.setAddress(direccion); 
+    						
+   							cb.addQuadruple("VARGLOBAL", var, 0);
+   						} else if (simbolo instanceof SymbolConstant){
+   							int direccion = ((SymbolConstant)simbolo).getAddress(); 
+   							Variable var = new Variable(simbolo.getName(), simbolo.getScope());
+    						var.setAddress(direccion); 
+    						int valor = 0;
+    						if (((SymbolConstant)simbolo).getValor().equals("True")) {
+    							valor = 1;
+    							cb.addQuadruple("VARGLOBAL", var, String.valueOf(valor)); 
+    						} else if (((SymbolConstant)simbolo).getValor().equals("False")) {
+    							valor = 0;
+    							cb.addQuadruple("VARGLOBAL", var, String.valueOf(valor)); 
+    						} else {
+    							cb.addQuadruple("VARGLOBAL", var, ((SymbolConstant)simbolo).getValor()); 
+   							}
+   						}
+   					} 
+  				}     
+		} 
+ 		cb.addQuadruples(ax.getIntermediateCode());     
+ 		ax.setIntermediateCode(cb.create()); 
+} 
+  		List intermediateCode = ax.getIntermediateCode ();
+  		
+  		finalCodeFactory.create(intermediateCode);
+  		System.out.println("CODIGO INTERMEDIO:");
+  		for (int i = 0; i < intermediateCode.size(); i++) {
+  			System.out.println(intermediateCode.get(i));
+  		}
+  		
+  		syntaxErrorManager.syntaxInfo ("Parsing process ended.");
+  		
+   :};
+   
+
+
+
+axiom ::=  {:
+
+	// Se crean los tipos basicos y el scope global
+
+	scopeManager.openScope("global");
+	ScopeIF scope = scopeManager.getCurrentScope();
+	TypeTableIF typeTable = scope.getTypeTable();
+	TypeSimple tsEntero = new TypeSimple(scope, "ENTERO");
+	typeTable.addType("ENTERO", tsEntero);
+	TypeSimple tsLogico = new TypeSimple(scope, "LOGICO");
+	typeTable.addType("LOGICO", tsLogico);
+	TypeFunction f = new TypeFunction(scope, "FUNCION");
+	typeTable.addType("FUNCION", f);
+	TypeProcedure p = new TypeProcedure(scope, "PROCEDIMIENTO");
+	typeTable.addType("PROCEDIMIENTO", p);
+	
+
+:} PROCEDURE IDENTIFICADOR:id PARENTESISAP PARENTESISCIERRE IS declaraciones:d cuerpo:c {:
+
+				// Se escriben los bloques de codigo de las cadenas True y False al final del programa. 
+				// 
+				ScopeIF scope = scopeManager.getCurrentScope();
+				LabelFactory lF = new LabelFactory();
+				LabelIF lT = lF.create("true");
+				LabelIF lFa = lF.create("false");
+				Axiom1 a = new Axiom1();
+				//comprobacion semantica de nombre de programa
+				if (!id.getLexema().toLowerCase().equals(c.getId().toLowerCase())) {
+					semanticErrorManager.semanticFatalError("No coincide el nombre de " + id.getLexema() + " con el nombre del cierre. Error en la linea " + c.getLinea());
+				}
+				IntermediateCodeBuilder cb = new IntermediateCodeBuilder(scope);
+				cb.addQuadruples(d.getIntermediateCode());
+				cb.addQuadruples(c.getIntermediateCode());
+				cb.addQuadruple("HALT");
+				if (scope.getLevel() == 0) {
+					for (int i = 0; i < listaCadenas.size(); i++) {
+						cb.addQuadruple(listaCadenas.get(i));
+					}
+					cb.addQuadruple("CADENA", new Label("True"), lT);
+					cb.addQuadruple("CADENA", new Label("False"), lFa);
+				}
+				a.setIntermediateCode(cb.create());
+				scopeManager.closeScope();
+				
+				RESULT = a;
+:};  
+            
+                                
+//declaraciones
+// Se propaga el codigo intermedio generado en los sucesivos grupos de declaraciones.
+
+declaraciones ::= declConstantes grupoDeclaraciones1:g1 {:
+				ScopeIF scope = scopeManager.getCurrentScope();
+				Declaraciones d = new Declaraciones();
+				IntermediateCodeBuilder cb = new IntermediateCodeBuilder(scope);
+				cb.addQuadruples(g1.getIntermediateCode());
+				g1.setIntermediateCode(cb.create());
+				RESULT = d;
+		:} | grupoDeclaraciones1:g1 {:
+				ScopeIF scope = scopeManager.getCurrentScope();
+				Declaraciones d = new Declaraciones();
+				IntermediateCodeBuilder cb = new IntermediateCodeBuilder(scope);
+				cb.addQuadruples(g1.getIntermediateCode());
+				d.setIntermediateCode(cb.create());
+				
+				RESULT = d;
+		:};
+
+grupoDeclaraciones1 ::= declTipos:dT grupoDeclaraciones2:g2 {:
+				ScopeIF scope = scopeManager.getCurrentScope();
+				IntermediateCodeBuilder cb = new IntermediateCodeBuilder(scope);
+				GrupoDeclaraciones1 g1 = new GrupoDeclaraciones1();
+				cb.addQuadruples(dT.getIntermediateCode());
+				cb.addQuadruples(g2.getIntermediateCode());
+				g1.setIntermediateCode(cb.create());
+				RESULT = g1;
+		:}| grupoDeclaraciones2:g2 {:
+				ScopeIF scope = scopeManager.getCurrentScope();
+				IntermediateCodeBuilder cb = new IntermediateCodeBuilder(scope);
+				GrupoDeclaraciones1 g1 = new GrupoDeclaraciones1();
+				cb.addQuadruples(g2.getIntermediateCode());
+				g1.setIntermediateCode(cb.create());
+				RESULT = g1;
+		:};
+		
+grupoDeclaraciones2 ::= declVariables:dV grupoDeclaraciones3:g3 {:
+				ScopeIF scope = scopeManager.getCurrentScope();
+				IntermediateCodeBuilder cb = new IntermediateCodeBuilder(scope);
+				GrupoDeclaraciones2 g2 = new GrupoDeclaraciones2();
+				cb.addQuadruples(dV.getIntermediateCode());
+				cb.addQuadruples(g3.getIntermediateCode());
+				g2.setIntermediateCode(cb.create());
+				RESULT = g2;
+		:} | grupoDeclaraciones3:g3 {:
+				ScopeIF scope = scopeManager.getCurrentScope();
+				IntermediateCodeBuilder cb = new IntermediateCodeBuilder(scope);
+				GrupoDeclaraciones2 g2 = new GrupoDeclaraciones2();
+				cb.addQuadruples(g3.getIntermediateCode());
+				g2.setIntermediateCode(cb.create());
+				RESULT = g2;
+		:};
+		
+grupoDeclaraciones3 ::= declSubprogramas:dS {:
+				ScopeIF scope = scopeManager.getCurrentScope();
+				IntermediateCodeBuilder cb = new IntermediateCodeBuilder(scope);
+				GrupoDeclaraciones3 g3 = new GrupoDeclaraciones3();
+				cb.addQuadruples(dS.getIntermediateCode());
+				g3.setIntermediateCode(cb.create());
+				
+				RESULT = g3;
+		:} | {: 
+				GrupoDeclaraciones3 g3 = new GrupoDeclaraciones3();
+				RESULT = g3;
+		:};
+
+
+//declaración de constantes
+// Las declaraciones de constantes solo requieren las comprobaciones semanticas pertinentes y la ccreacion de nuevos simbolos
+// que incorporar a la tabla de simbolos.
+
+declConstantes ::= constante | declConstantes constante ;
+constante ::= IDENTIFICADOR:nombre DELIMTIPO CONSTANT ASIGNACION literal:literal DELIMPUNTOCOMA {:
+	ScopeIF scope = scopeManager.getCurrentScope();
+	SymbolTableIF symbolTable = scope.getSymbolTable();
+	TypeTableIF tablaTipos = scope.getTypeTable();
+	if(symbolTable.containsSymbol(nombre.getLexema().toLowerCase())) {
+		semanticErrorManager.semanticFatalError("Ya hay un simbolo con nombre " + nombre.getLexema() + " en la tabla de simbolos - error en la linea " + nombre.getLine());
+	}
+	if(literal.isTipo()) {
+		TypeIF tipo = tablaTipos.getType("LOGICO");
+		SymbolConstant simboloConstante = new SymbolConstant(scope, nombre.getLexema().toLowerCase(), tipo, literal.getValor()); 
+		symbolTable.addSymbol(nombre.getLexema().toLowerCase(), simboloConstante);
+		
+	} else {
+		TypeIF tipo = tablaTipos.getType("ENTERO");
+		SymbolConstant simboloConstante = new SymbolConstant(scope, nombre.getLexema().toLowerCase(), tipo, literal.getValor()); 
+		symbolTable.addSymbol(nombre.getLexema().toLowerCase(), simboloConstante);
+		
+	}
+:};
+
+
+literal ::= ENTERO:lex {:
+	Literal literal = new Literal(false, lex.getLexema());
+	RESULT = literal; :}
+ | BOOLEANO:lex {:
+	Literal literal = new Literal(true, lex.getLexema());
+	RESULT = literal;
+ :};
+
+
+//declaración de tipos estructurados
+ 
+declTipos ::= declTipo:dT {:
+				DeclTipos dTs = new DeclTipos();
+				ScopeIF scope = scopeManager.getCurrentScope();
+				IntermediateCodeBuilder cb = new IntermediateCodeBuilder(scope);
+				cb.addQuadruples(dT.getIntermediateCode());
+				dTs.setIntermediateCode(cb.create());
+				RESULT = dTs;
+		:}| declTipos:dts1 declTipo:dT {:
+				DeclTipos dTs = new DeclTipos();
+				ScopeIF scope = scopeManager.getCurrentScope();
+				IntermediateCodeBuilder cb = new IntermediateCodeBuilder(scope);
+				cb.addQuadruples(dts1.getIntermediateCode());
+				cb.addQuadruples(dT.getIntermediateCode());
+				dTs.setIntermediateCode(cb.create());
+				RESULT = dTs;
+		:};
+
+declTipo::= TYPE IDENTIFICADOR:id IS RECORD declCampos:declCampos END RECORD DELIMPUNTOCOMA {:
+
+	//declCampos proporciona arrays con la informacion de los campos declarados. Esta se almacena en arraylist y estos en el
+	//tipo creado. Este a su vez se incluye en la tabla de tipos.
+	
+	ScopeIF scope = scopeManager.getCurrentScope();
+	TypeTableIF tablaTipos = scope.getTypeTable();
+	if(declCampos.isError()) {
+		semanticErrorManager.semanticFatalError("Hay en el mismo tipo registro dos campos con el mismo nombre - Error en tipo registro que comienza en la linea " + id.getLine());
+	} else if (scopeManager.containsType(id.getLexema().toLowerCase())) {
+		semanticErrorManager.semanticFatalError("Ya hay un tipo con nombre " + id.getLexema() + " en la tabla de tipos - error en la linea " + id.getLine());
+	}
+	ArrayList<String> nombres = declCampos.getNombres();
+	ArrayList<TypeIF> tipos = declCampos.getTipos();
+	TypeRecord record = new TypeRecord(scope, id.getLexema().toLowerCase(), nombres, tipos);
+	tablaTipos.addType(id.getLexema().toLowerCase(), record);
+	
+	DeclTipo dT = new DeclTipo();
+	RESULT = dT;
+:};
+
+
+declCampos ::= declCampo:declCampo {:
+	DeclCampos declCampos = new DeclCampos();
+	declCampos.addArray(declCampo);
+	RESULT = declCampos;
+:} | declCampos:declCampos declCampo:declCampo {:
+	for (int i = 0; i < declCampos.getArray().size(); i++) {
+		if(declCampo.getId().toLowerCase().equals(declCampos.getArray().get(i).getId().toLowerCase())) {
+			declCampos.setError(true);
+		}
+	}
+	declCampos.addArray(declCampo);
+	RESULT = declCampos;
+:};
+
+declCampo ::= IDENTIFICADOR:id DELIMTIPO:d tipo:tipo DELIMPUNTOCOMA {:
+	if ( tipo.getTipo() instanceof TypeRecord) {
+		semanticErrorManager.semanticFatalError("No se permiten registros como campos de otros registros - error en la linea " + d.getLine());
+	}
+	DeclCampo declcampo = new DeclCampo(id.getLexema().toLowerCase(), tipo.getTipo());
+	RESULT = declcampo;
+:};
+
+
+//declaración de variables globales
+
+declVariables ::= declVariable:dv {:
+				DeclVariables dVs = new DeclVariables();
+				ScopeIF scope = scopeManager.getCurrentScope();
+				IntermediateCodeBuilder cb = new IntermediateCodeBuilder(scope);
+				cb.addQuadruples(dv.getIntermediateCode());
+				dVs.setIntermediateCode(cb.create());
+				RESULT = dVs;
+		:}| declVariables:dvs1 declVariable:dv {:
+				DeclVariables dVs = new DeclVariables();
+				ScopeIF scope = scopeManager.getCurrentScope();
+				IntermediateCodeBuilder cb = new IntermediateCodeBuilder(scope);
+				cb.addQuadruples(dvs1.getIntermediateCode());
+				cb.addQuadruples(dv.getIntermediateCode());
+				dVs.setIntermediateCode(cb.create());
+				RESULT = dVs;
+				
+		:};
+declVariable ::= IDENTIFICADOR:id DELIMTIPO tipo:tipo DELIMPUNTOCOMA {:
+
+	// Comprobaciones semanticas
+	
+	ScopeIF scope = scopeManager.getCurrentScope();
+	SymbolTableIF symbolTable = scope.getSymbolTable();
+	if(symbolTable.containsSymbol(id.getLexema().toLowerCase())) {
+		semanticErrorManager.semanticFatalError("Ya hay un simbolo con nombre " + id.getLexema() + " en la tabla de simbolos - error en la linea " + id.getLine());
+	}
+	SymbolVariable var = new SymbolVariable(scope, id.getLexema().toLowerCase(), tipo.getTipo());
+	if (tipo.getTipo() instanceof TypeRecord) {
+		//Se añaden los campos al símbolo en caso de registro
+		ArrayList<Integer> a = new ArrayList<Integer>();
+		for (int i = 0; i < ((TypeRecord) tipo.getTipo()).getSize(); i++) {
+			a.add(0);
+		}
+		var.setValores(a);
+	}
+	symbolTable.addSymbol(id.getLexema().toLowerCase(), var);
+	
+	
+	DeclVariable declVariable = new DeclVariable(tipo.getTipo());
+	RESULT = declVariable;
+	
+:} |  IDENTIFICADOR:id DELIMLISTA declVariable:dV {:
+
+	// Se realizan las comprobaciones semanticas y se añade el nuevo simbolo a la tabla.
+	ScopeIF scope = scopeManager.getCurrentScope();
+	SymbolTableIF symbolTable = scope.getSymbolTable();
+	if(symbolTable.containsSymbol(id.getLexema().toLowerCase())) {
+		semanticErrorManager.semanticFatalError("Ya hay un simbolo con nombre " + id.getLexema() + " en la tabla de simbolos - error en la linea " + id.getLine());
+	}
+	TypeIF tipo = dV.getTipo();
+	SymbolVariable var = new SymbolVariable(scope, id.getLexema().toLowerCase(), tipo);
+	if (tipo instanceof TypeRecord) {
+		ArrayList<Integer> a = new ArrayList<Integer>();
+		for (int i = 0; i < ((TypeRecord) tipo).getSize(); i++) {
+			a.add(0);
+		}
+		var.setValores(a);
+	}
+	symbolTable.addSymbol(id.getLexema().toLowerCase(), var);
+	
+	RESULT = dV;
+:};
+
+tipo ::= INTEGER {:
+	ScopeIF scope = scopeManager.getCurrentScope();
+	TypeTableIF tablaTipos = scope.getTypeTable();
+	TypeIF type = scopeManager.searchType("ENTERO");
+	Tipo tipo = new Tipo(type);
+	RESULT = tipo;
+:} | BOOLEAN {:
+	ScopeIF scope = scopeManager.getCurrentScope();
+	TypeTableIF tablaTipos = scope.getTypeTable();
+	TypeIF type = scopeManager.searchType("LOGICO");
+	Tipo tipo = new Tipo(type);
+	RESULT = tipo;
+	 :} | IDENTIFICADOR:id {:
+	ScopeIF scope = scopeManager.getCurrentScope();
+	TypeTableIF tablaTipos = scope.getTypeTable();
+	if(!scopeManager.containsType(id.getLexema().toLowerCase())) {
+		semanticErrorManager.semanticFatalError("No existe el tipo " + id.getLexema() + " - Error en la linea " + id.getLine());
+	}
+	TypeIF type = scopeManager.searchType(id.getLexema().toLowerCase());
+	Tipo tipo = new Tipo(type);
+	RESULT = tipo;
+	 :};
+
+//declaración subprograma
+declSubprogramas ::= declSubprograma:dS {:
+				ScopeIF scope = scopeManager.getCurrentScope();
+				IntermediateCodeBuilder cb = new IntermediateCodeBuilder(scope);
+				DeclSubprogramas dSS = new DeclSubprogramas();
+				cb.addQuadruples(dS.getIntermediateCode());
+				dSS.setIntermediateCode(cb.create());
+				RESULT = dSS;
+		:} | declSubprogramas:dSS1 declSubprograma:dS {:
+				ScopeIF scope = scopeManager.getCurrentScope();
+				IntermediateCodeBuilder cb = new IntermediateCodeBuilder(scope);
+				DeclSubprogramas dSS = new DeclSubprogramas();
+				cb.addQuadruples(dSS1.getIntermediateCode());
+				cb.addQuadruples(dS.getIntermediateCode());
+				dSS.setIntermediateCode(cb.create());
+				
+				RESULT = dSS;
+		:};
+
+declSubprograma ::= declFunction:dF {:
+
+				ScopeIF scope = scopeManager.getCurrentScope();
+				DeclSubprograma dS = new DeclSubprograma();
+				RESULT = dS;
+		:} | declProcedimiento:dP {:
+				ScopeIF scope = scopeManager.getCurrentScope();
+				DeclSubprograma dS = new DeclSubprograma();
+				RESULT = dS;
+		:};
+
+//declaración función
+declFunction ::= FUNCTION IDENTIFICADOR:id PARENTESISAP:p declParametros:dps PARENTESISCIERRE RETURN tipoRetorno:tR IS {: 
+				ScopeIF scope = scopeManager.getCurrentScope();
+				
+				SymbolTableIF symbolTable = scope.getSymbolTable();
+				TypeTableIF typeTable = scope.getTypeTable();
+				if (symbolTable.containsSymbol(id.getLexema().toLowerCase())) {
+					semanticErrorManager.semanticFatalError("Ya hay un simbolo con nombre  " + id.getLexema() + " en este ambito - error en linea " + id.getLine());
+				}
+				SymbolFunction sF = new SymbolFunction(scope, id.getLexema().toLowerCase(), typeTable.getType("FUNCION"), dps.getParametros(), tR.isLogico());
+				symbolTable.addSymbol(id.getLexema().toLowerCase(), sF);
+				scopeManager.openScope(id.getLexema());
+				ScopeIF scope1 = scopeManager.getCurrentScope();
+				SymbolTableIF symbolTable1 = scope1.getSymbolTable();
+				TypeTableIF typeTable1 = scope1.getTypeTable();
+				
+				for (int i = 0; i < dps.getParametros().size(); i++) {
+					for (int j = 0; j < dps.getParametros().get(i).getIds().size(); j++) {
+						if (symbolTable1.containsSymbol(dps.getParametros().get(i).getIds().get(j).toLowerCase())) {
+								semanticErrorManager.semanticFatalError("Ya hay un simbolo con nombre  " + dps.getParametros().get(i).getIds().get(j) + "en este ambito  - Error en la linea " + p.getLine());
+						}
+						SymbolVariable sp = new SymbolVariable(scope1, dps.getParametros().get(i).getIds().get(j).toLowerCase(), dps.getParametros().get(i).getTipo());
+						symbolTable1.addSymbol(dps.getParametros().get(i).getIds().get(j).toLowerCase(), sp);
+					}
+				}
+				
+				:} declaracionesFunction:dF cuerpoFunction:cF {:
+				
+				ScopeIF scope = scopeManager.getCurrentScope();
+				SymbolTableIF symbolTable = scope.getSymbolTable();
+				SymbolFunction sF = (SymbolFunction) (scopeManager.searchSymbol(id.getLexema().toLowerCase()));
+				if (!cF.getId().toLowerCase().equals(id.getLexema().toLowerCase())) {
+					semanticErrorManager.semanticFatalError("No coincide el nombre de la funcion " + id.getLexema() + " con el nombre de cierre " + cF.getId() + " error en la linea " + cF.getLinea());
+				}
+				if (sF.isRetorno() != cF.isLogicReturn()) {
+					semanticErrorManager.semanticFatalError("No coincide el tipo de retorno esperado con el tipo de retorno de la funcion " + id.getLexema());
+				}
+				
+				List<SymbolIF> symbols = scope.getSymbolTable().getSymbols();
+				int espacioSimbolos = 0;
+				for (SymbolIF s:symbols) {
+					TypeIF tipo = s.getType();
+					if (s instanceof SymbolVariable) {
+						int valor = 0;
+						if (tipo instanceof TypeSimple) {
+							espacioSimbolos++;
+							if ((Integer) ((SymbolVariable)s).getValor() != null) {
+								valor = ((SymbolVariable)s).getValor();
+							}
+						} else if (tipo instanceof TypeRecord) {
+							for (int i = 0; i < ((SymbolVariable)s).size(); i++) {
+								espacioSimbolos++;
+								if ((Integer)((SymbolVariable)s).getValorCampo(i) != null) {
+									valor = ((SymbolVariable)s).getValorCampo(i);
+								}
+							}		
+						}
+					}
+				}
+			
+				int tam = espacioSimbolos + scope.getTemporalTable().getSize() + 5;
+				
+				
+				
+				DeclFunction dFF = new DeclFunction();
+				scopeManager.closeScope();
+				RESULT = dFF;
+			:} 
+			
+		| FUNCTION IDENTIFICADOR:id PARENTESISAP:p PARENTESISCIERRE RETURN tipoRetorno:tR IS declaracionesFunction:dF cuerpoFunction:cF {: 
+		
+				ScopeIF scope = scopeManager.getCurrentScope();
+				SymbolTableIF symbolTable = scope.getSymbolTable();
+				TypeTableIF typeTable = scope.getTypeTable();
+				if (symbolTable.containsSymbol(id.getLexema().toLowerCase())) {
+					semanticErrorManager.semanticFatalError("Ya hay un simbolo con nombre  " + id.getLexema() + " en este ambito - error en linea " + id.getLine());
+				}
+				if (!cF.getId().toLowerCase().equals(id.getLexema().toLowerCase())) {
+					semanticErrorManager.semanticFatalError("No coincide el nombre de la funcion " + id.getLexema() + " con el nombre de cierre " + cF.getId() + " error en la linea " + cF.getLinea());
+				}
+				
+				SymbolFunction sP = new SymbolFunction(scope, id.getLexema().toLowerCase(), typeTable.getType("FUNCION"), null, tR.isLogico());
+				
+				if (sP.isRetorno() != cF.isLogicReturn()) {
+					semanticErrorManager.semanticFatalError("No coincide el tipo de retorno esperado con el tipo de retorno de la funcion " + id.getLexema());
+				}
+				symbolTable.addSymbol(id.getLexema().toLowerCase(), sP);
+				scopeManager.openScope(id.getLexema());
+				List<SymbolIF> symbols = scope.getSymbolTable().getSymbols();
+				int espacioSimbolos = 0;
+				for (SymbolIF s:symbols) {
+					TypeIF tipo = s.getType();
+					if (s instanceof SymbolVariable) {
+						int valor = 0;
+						if (tipo instanceof TypeSimple) {
+							espacioSimbolos++;
+							if ((Integer) ((SymbolVariable)s).getValor() != null) {
+								valor = ((SymbolVariable)s).getValor();
+							}
+							
+						} else if (tipo instanceof TypeRecord) {
+							for (int i = 0; i < ((SymbolVariable)s).size(); i++) {
+								espacioSimbolos++;
+								if ((Integer)((SymbolVariable)s).getValorCampo(i) != null) {
+									valor = ((SymbolVariable)s).getValorCampo(i);
+								}
+							
+							}		
+						}
+					}
+				}
+			
+				int tam = espacioSimbolos + scope.getTemporalTable().getSize() + 5;
+				DeclFunction dFF = new DeclFunction();
+				((SymbolFunction) scopeManager.searchSymbol(id.getLexema().toLowerCase())).setLastRetorno(cF.getValor());
+				scopeManager.closeScope();
+				RESULT = dFF;
+		:};	
+				
+declParametros ::= declParametro:dp DELIMPUNTOCOMA declParametros:dps {:
+		dps.addParametro(dp);
+
+		RESULT = dps;
+:}| declParametro:dp {:
+		DeclParametros dps = new DeclParametros();
+		dps.addParametro(dp);
+		RESULT = dps;
+:};
+	
+declParametro ::= listaParametros:lp DELIMTIPO tipo:tipo {:
+		DeclParametro dp = new DeclParametro(lp.getIds(), tipo.getTipo(), false);
+		RESULT = dp;
+		
+:}  | listaParametros:lp DELIMTIPO OUT tipo:tipo {:
+		DeclParametro dp = new DeclParametro(lp.getIds(), tipo.getTipo(), true);
+		RESULT = dp;
+:};		
+
+
+listaParametros ::= IDENTIFICADOR:id DELIMLISTA listaParametros:lp {: 
+		lp.addId(id.getLexema().toLowerCase());
+		RESULT = lp;
+		
+:} | IDENTIFICADOR:id {: 
+		ListaParametros lp = new ListaParametros();
+		lp.addId(id.getLexema().toLowerCase());
+		RESULT = lp;
+:};
+
+tipoRetorno ::= INTEGER {:
+
+				TipoRetorno tR = new TipoRetorno(false);
+				RESULT = tR; 
+				
+		:} | BOOLEAN {:
+				TipoRetorno tR = new TipoRetorno(true);
+				RESULT = tR; :};
+				
+				
+declaracionesFunction ::= grupoDeclaraciones1:g1 {:
+		DeclaracionesFunction dF = new DeclaracionesFunction();
+		ScopeIF scope = scopeManager.getCurrentScope();
+	
+		RESULT = dF;
+:};
+				
+                    
+cuerpoFunction ::=  BEGIN  sentencias:ss END IDENTIFICADOR:id DELIMPUNTOCOMA {:
+		CuerpoFunction c = new CuerpoFunction();
+		ScopeIF scope = scopeManager.getCurrentScope();
+		IntermediateCodeBuilder cb = new IntermediateCodeBuilder(scope);
+		if (!ss.getSentencias().get(0).isReturn()) {
+			
+			semanticErrorManager.semanticFatalError("La ultima sentencia de una funcion tiene que ser una sentencia RETURN - error en la funcion " + id.getLexema());
+		}
+		
+		cb.addQuadruples(ss.getIntermediateCode());
+		c.setIntermediateCode(cb.create());
+		c.setValor(ss.getSentencias().get(0).getValorReturn());
+		c.setLogicReturn(ss.getSentencias().get(0).isLogicReturn());
+		c.setId(id.getLexema().toLowerCase());
+		c.setLinea(id.getLine());
+		RESULT = c;
+:};
+                                     
+
+
+//declaración procedimiento
+declProcedimiento ::= PROCEDURE IDENTIFICADOR:id PARENTESISAP declParametros:dps PARENTESISCIERRE IS {: 
+				ScopeIF scope = scopeManager.getCurrentScope();
+				SymbolTableIF symbolTable = scope.getSymbolTable();
+				TypeTableIF typeTable = scope.getTypeTable();
+				if (symbolTable.containsSymbol(id.getLexema().toLowerCase())) {
+					semanticErrorManager.semanticFatalError("Ya hay un simbolo con nombre  " + id.getLexema() + " en este ambito - error en linea " + id.getLine());
+				}
+				SymbolProcedure sP = new SymbolProcedure(scope, id.getLexema().toLowerCase(), typeTable.getType("PROCEDIMIENTO"), dps.getParametros());
+				symbolTable.addSymbol(id.getLexema().toLowerCase(), sP);
+				scopeManager.openScope(id.getLexema());
+				scope = scopeManager.getCurrentScope();
+				symbolTable = scope.getSymbolTable();
+				typeTable = scope.getTypeTable();
+				for (int i = 0; i < dps.getParametros().size(); i++) {
+					for (int j = 0; j < dps.getParametros().get(i).getIds().size(); j++) {
+						if (symbolTable.containsSymbol(dps.getParametros().get(i).getIds().get(j).toLowerCase())) {
+								semanticErrorManager.semanticFatalError("Ya hay un simbolo con nombre  " + dps.getParametros().get(i).getIds().get(j) + "en este ambito  - Error en la linea " + id.getLine());
+						}
+						SymbolVariable sp = new SymbolVariable(scope, dps.getParametros().get(i).getIds().get(j).toLowerCase(), dps.getParametros().get(i).getTipo());
+						symbolTable.addSymbol(dps.getParametros().get(i).getIds().get(j).toLowerCase(), sp);
+					}
+				}
+				
+				
+				
+				:} declaracionesFunction:dF cuerpo:c {:
+				
+				ScopeIF scope = scopeManager.getCurrentScope();
+				SymbolTableIF symbolTable = scope.getSymbolTable();
+				TypeTableIF typeTable = scope.getTypeTable();
+				
+				if (!c.getId().toLowerCase().equals(id.getLexema().toLowerCase())) {
+					semanticErrorManager.semanticFatalError("No coincide el nombre del procedimiento " + id.getLexema() + " con el nombre de cierre " + c.getId() + " error en la linea " + c.getLinea());
+				}
+				
+				List<SymbolIF> symbols = scope.getSymbolTable().getSymbols();
+				int espacioSimbolos = 0;
+				for (SymbolIF s:symbols) {
+					TypeIF tipo = s.getType();
+					if (s instanceof SymbolVariable) {
+						int valor = 0;
+						if (tipo instanceof TypeSimple) {
+							espacioSimbolos++;
+							if ((Integer) ((SymbolVariable)s).getValor() != null) {
+								valor = ((SymbolVariable)s).getValor();
+							}
+							
+						} else if (tipo instanceof TypeRecord) {
+							for (int i = 0; i < ((SymbolVariable)s).size(); i++) {
+								espacioSimbolos++;
+								if ((Integer)((SymbolVariable)s).getValorCampo(i) != null) {
+									valor = ((SymbolVariable)s).getValorCampo(i);
+								}
+							
+							}		
+						}
+					}
+				}
+			
+				int tam = espacioSimbolos + scope.getTemporalTable().getSize() + 5;
+				
+				DeclProcedimiento dP= new DeclProcedimiento();
+				
+				scopeManager.closeScope();
+				RESULT = dP;
+				
+		:} | PROCEDURE IDENTIFICADOR:id PARENTESISAP PARENTESISCIERRE IS declaracionesFunction:dF cuerpo:c {:
+				
+				ScopeIF scope = scopeManager.getCurrentScope();
+				SymbolTableIF symbolTable = scope.getSymbolTable();
+				TypeTableIF typeTable = scope.getTypeTable();
+				if (symbolTable.containsSymbol(id.getLexema().toLowerCase())) {
+					semanticErrorManager.semanticFatalError("Ya hay un simbolo con nombre  " + id.getLexema() + " en este ambito - error en linea " + id.getLine());
+				}
+				if (!c.getId().toLowerCase().equals(id.getLexema().toLowerCase())) {
+					semanticErrorManager.semanticFatalError("No coincide el nombre del procedimiento " + id.getLexema() + " con el nombre de cierre " + c.getId() + " error en la linea " + c.getLinea());
+				}
+				SymbolProcedure sP = new SymbolProcedure(scope, id.getLexema().toLowerCase(), typeTable.getType("PROCEDIMIENTO"), null);
+				symbolTable.addSymbol(id.getLexema().toLowerCase(), sP);
+				scopeManager.openScope(id.getLexema());
+				scope = scopeManager.getCurrentScope();
+				List<SymbolIF> symbols = scope.getSymbolTable().getSymbols();
+				int espacioSimbolos = 0;
+				for (SymbolIF s:symbols) {
+					TypeIF tipo = s.getType();
+					if (s instanceof SymbolVariable) {
+						int valor = 0;
+						if (tipo instanceof TypeSimple) {
+							espacioSimbolos++;
+							if ((Integer) ((SymbolVariable)s).getValor() != null) {
+								valor = ((SymbolVariable)s).getValor();
+							}
+							
+						} else if (tipo instanceof TypeRecord) {
+							for (int i = 0; i < ((SymbolVariable)s).size(); i++) {
+								espacioSimbolos++;
+								if ((Integer)((SymbolVariable)s).getValorCampo(i) != null) {
+									valor = ((SymbolVariable)s).getValorCampo(i);
+								}
+							
+							}		
+						}
+					}
+				}
+			
+				int tam = espacioSimbolos + scope.getTemporalTable().getSize() + 5;
+				
+				DeclProcedimiento dP= new DeclProcedimiento();
+				
+				scopeManager.closeScope();
+				RESULT = dP;
+		:};          
+
+
+//cuerpo
+                    
+cuerpo ::=  BEGIN sentencias:ss END IDENTIFICADOR:id DELIMPUNTOCOMA {:
+				ScopeIF scope = scopeManager.getCurrentScope();
+				Cuerpo c = new Cuerpo();
+				for (int i = 0; i < ss.getSentencias().size(); i++) {
+					if (ss.getSentencias().get(i).isReturn()) {
+						semanticErrorManager.semanticFatalError("No puede haber una sentencia RETURN en un procedimiento - error en el procedimiento " + id.getLexema());
+					
+					}
+				}
+				IntermediateCodeBuilder cb = new IntermediateCodeBuilder(scope);
+				cb.addQuadruples(ss.getIntermediateCode());
+				c.setId(id.getLexema().toLowerCase());
+				c.setLinea(id.getLine());
+				c.setIntermediateCode(cb.create());
+				RESULT = c;
+		:} | BEGIN END IDENTIFICADOR:id DELIMPUNTOCOMA {:
+				Cuerpo c = new Cuerpo();	
+				c.setId(id.getLexema().toLowerCase());		
+				c.setLinea(id.getLine());	
+				RESULT = c;
+:};
+            
+           
+                        
+//sentencias                        
+sentencias ::= sentencia:s1 sentencias:ss1 {:
+				ScopeIF scope = scopeManager.getCurrentScope();
+				Sentencias ss = new Sentencias();
+				IntermediateCodeBuilder cb = new IntermediateCodeBuilder(scope);
+				cb.addQuadruples(s1.getIntermediateCode());
+				cb.addQuadruples(ss1.getIntermediateCode());
+				ss.setIntermediateCode(cb.create());
+				ss.setSentencias(ss1.getSentencias());
+				ss.addSentencia(s1);
+				RESULT = ss;
+		:}| sentencia:s {:
+				ScopeIF scope = scopeManager.getCurrentScope();
+				Sentencias ss = new Sentencias();
+				IntermediateCodeBuilder cb = new IntermediateCodeBuilder(scope);
+				cb.addQuadruples(s.getIntermediateCode());
+				ss.setIntermediateCode(cb.create());
+				ss.addSentencia(s);
+				RESULT = ss;
+:};
+sentencia ::= sentenciaPutLine:sp {:
+				ScopeIF scope = scopeManager.getCurrentScope();
+				Sentencia s = new Sentencia();
+				IntermediateCodeBuilder cb = new IntermediateCodeBuilder(scope);
+				cb.addQuadruples(sp.getIntermediateCode());
+				s.setIntermediateCode(cb.create());
+				RESULT = s;
+		:} | sentenciaAsignacion:sA {:
+				ScopeIF scope = scopeManager.getCurrentScope();
+				Sentencia s = new Sentencia();
+				IntermediateCodeBuilder cb = new IntermediateCodeBuilder(scope);
+				cb.addQuadruples(sA.getIntermediateCode());
+				s.setIntermediateCode(cb.create());
+				RESULT = s;
+		:}	| sentenciaIf:sI {:
+				ScopeIF scope = scopeManager.getCurrentScope();
+				Sentencia s = new Sentencia();
+				IntermediateCodeBuilder cb = new IntermediateCodeBuilder(scope);
+				cb.addQuadruples(sI.getIntermediateCode());
+				s.setIntermediateCode(cb.create());
+				RESULT = s;
+
+		:} | sentenciaWhile:sW {:
+				ScopeIF scope = scopeManager.getCurrentScope();
+				Sentencia s = new Sentencia();
+				IntermediateCodeBuilder cb = new IntermediateCodeBuilder(scope);
+				cb.addQuadruples(sW.getIntermediateCode());
+				s.setIntermediateCode(cb.create());
+				RESULT = s;
+		:}| sentenciaReturn:sR {:
+				ScopeIF scope = scopeManager.getCurrentScope();
+				Sentencia s = new Sentencia();
+				s.setValorReturn(sR.getValor());
+				s.setReturn(true);
+				s.setLogicReturn(sR.isLogico());
+				
+				RESULT = s;
+			
+		:} | sentenciaProcedimiento:sP {:
+				ScopeIF scope = scopeManager.getCurrentScope();
+				Sentencia s = new Sentencia();
+				RESULT = s;
+		:};
+       
+//sentencia asignación            
+sentenciaAsignacion ::= ref:r ASIGNACION:a expresion:e DELIMPUNTOCOMA {:
+				SentenciaAsignacion sA = new SentenciaAsignacion();
+				ScopeIF scope = scopeManager.getCurrentScope();
+				if (e.isLogica() != r.isLogica()) {
+					semanticErrorManager.semanticFatalError("Error de tipos en la asignacion de " + r.getId() + " - error en la linea " + a.getLine());
+				}
+				TemporalFactoryIF tF = new TemporalFactory(scope);
+				IntermediateCodeBuilder cb = new IntermediateCodeBuilder(scope);
+				TemporalIF temp = tF.create();
+				TemporalIF eTemp = e.getTemporal();
+				cb.addQuadruples(e.getIntermediateCode());
+				SymbolIF sV = scopeManager.searchSymbol(r.getId().toLowerCase());
+				Variable var = new Variable(r.getId().toLowerCase(), sV.getScope());
+
+				if (r.isRegistro()) {
+					((SymbolVariable) scopeManager.searchSymbol(r.getId().toLowerCase())).setValorCampo(e.getValor(), r.getCampo());
+					TemporalIF tempR = r.getTemporal();
+					cb.addQuadruples(r.getIntermediateCode());
+					cb.addQuadruple("STP", tempR, eTemp);
+					
+				} else {
+					((SymbolVariable) scopeManager.searchSymbol(r.getId().toLowerCase())).setValor(e.getValor());
+					cb.addQuadruple("MVA", temp, var);
+					cb.addQuadruple("STP", temp, eTemp);
+					
+				}
+				sA.setIntermediateCode(cb.create());
+				RESULT = sA;
+		:};
+
+ref ::= IDENTIFICADOR:id {:
+				ScopeIF scope = scopeManager.getCurrentScope();
+				if (!scopeManager.containsSymbol(id.getLexema().toLowerCase())) {
+					semanticErrorManager.semanticFatalError("No existe el simbolo " + id.getLexema() + " - error en la linea " + id.getLine());
+				}	
+				SymbolIF s = scopeManager.searchSymbol(id.getLexema().toLowerCase());
+
+				if ((!(s instanceof SymbolVariable)) || (!(s.getType() instanceof TypeSimple))) {
+					semanticErrorManager.semanticFatalError("El simbolo " + id.getLexema() + " no es una variable simple - error en la linea " + id.getLine());
+				}
+				
+				Ref ref = new Ref(false, id.getLexema());
+				if (s.getType().getName().equals("LOGICO")) {
+					ref.setLogica(true);
+				} else if (s.getType().getName().equals("ENTERO")){
+					ref.setLogica(false);
+				}
+				RESULT = ref;			
+		:} | expresionAccesoRegistro:ear {:
+				ScopeIF scope = scopeManager.getCurrentScope();
+				TemporalFactoryIF tF = new TemporalFactory(scope);
+				IntermediateCodeBuilder cb = new IntermediateCodeBuilder(scope);
+				Ref ref = new Ref(true);
+				ref.setCampo(ear.getCampo());
+				ref.setId(ear.getId().toLowerCase());
+				ref.setTemporal(ear.getTemporal());
+				cb.addQuadruples(ear.getIntermediateCode());
+				ref.setIntermediateCode(cb.create());
+				ref.setLogica(ear.isLogica());
+				RESULT = ref;
+		:};
+
+//sentencia if
+sentenciaIf ::= IF expresion:e THEN:t sentencias:s END IF DELIMPUNTOCOMA {:
+				SentenciaIf sIf = new SentenciaIf();
+				ScopeIF scope = scopeManager.getCurrentScope();
+				if (!e.isLogica()) {
+					semanticErrorManager.semanticFatalError("Las expresiones de evaluacion de condicionales tienen que ser de tipo logico - error en la linea " + t.getLine());
+				}
+				LabelFactory lF = new LabelFactory();
+				LabelIF etiquetaFinIf = lF.create();
+				TemporalIF expTemp = e.getTemporal();
+				IntermediateCodeBuilder cb = new IntermediateCodeBuilder(scope);
+				cb.addQuadruples(e.getIntermediateCode());
+				cb.addQuadruple("BRF", expTemp, etiquetaFinIf);
+				cb.addQuadruples(s.getIntermediateCode());
+				cb.addQuadruple("INL", etiquetaFinIf);
+				cb.addQuadruple("NOP");
+				sIf.setIntermediateCode(cb.create());
+				RESULT = sIf;
+		:} | IF expresion:e THEN:t sentencias:s1 ELSE sentencias:s2 END IF DELIMPUNTOCOMA {:
+				SentenciaIf sIf = new SentenciaIf();
+				ScopeIF scope = scopeManager.getCurrentScope();
+				if (!e.isLogica()) {
+					semanticErrorManager.semanticFatalError("Las expresiones de evaluacion de condicionales tienen que ser de tipo logico - error en la linea " + t.getLine());
+				}
+				LabelFactory lF = new LabelFactory();
+				LabelIF etiquetaFinIf = lF.create();
+				LabelIF etiquetaElse = lF.create();
+				TemporalIF expTemp = e.getTemporal();
+				IntermediateCodeBuilder cb = new IntermediateCodeBuilder(scope);
+				cb.addQuadruples(e.getIntermediateCode());
+				cb.addQuadruple("BRF", expTemp, etiquetaElse);
+				cb.addQuadruples(s1.getIntermediateCode());
+				cb.addQuadruple("BR", etiquetaFinIf);
+				cb.addQuadruple("INL", etiquetaElse);
+				cb.addQuadruples(s2.getIntermediateCode());
+				cb.addQuadruple("INL", etiquetaFinIf);
+				cb.addQuadruple("NOP");
+				sIf.setIntermediateCode(cb.create());
+				RESULT = sIf;
+
+:};
+
+//sentencia while
+sentenciaWhile ::= WHILE:w expresion:e LOOP sentencias:s END LOOP DELIMPUNTOCOMA {:
+				SentenciaWhile sW = new SentenciaWhile();
+				ScopeIF scope = scopeManager.getCurrentScope();
+				if (!e.isLogica()) {
+					semanticErrorManager.semanticFatalError("Las expresiones de evaluacion de condicionales tienen que ser de tipo logico - error en la linea " + w.getLine());
+				}
+				LabelFactory lF = new LabelFactory();
+				LabelIF etiquetaWhile = lF.create();
+				LabelIF etiquetaFin = lF.create();
+				TemporalIF expTem = e.getTemporal();
+				IntermediateCodeBuilder cb = new IntermediateCodeBuilder(scope);
+				cb.addQuadruples(e.getIntermediateCode());
+				cb.addQuadruple("BRF", expTem, etiquetaFin);
+				cb.addQuadruple("INL", etiquetaWhile);
+				cb.addQuadruples(s.getIntermediateCode());
+				cb.addQuadruples(e.getIntermediateCode());
+				cb.addQuadruple("BRT", expTem, etiquetaWhile);
+				cb.addQuadruple("INL", etiquetaFin);
+				cb.addQuadruple("NOP");
+				sW.setIntermediateCode(cb.create());
+				RESULT = sW;
+:};
+
+
+//sentencia Put_line
+sentenciaPutLine ::= PUTLINE PARENTESISAP parametro:p PARENTESISCIERRE DELIMPUNTOCOMA {:
+				SentenciaPutLine s = new SentenciaPutLine();
+				ScopeIF scope = scopeManager.getCurrentScope();
+				TemporalFactory tF = new TemporalFactory(scope);
+				IntermediateCodeBuilder cb = new IntermediateCodeBuilder(scope);
+				LabelFactory lF = new LabelFactory();
+				LabelIF lb = lF.create();
+				
+				// En funcion del tipo de parametro se usa un operando de codigo intermedio distinto.
+				
+				
+				if (p.getTipoParametro() == 0) {
+					String texto = p.getCadena();
+					cb.addQuadruple("WRITESTRING", lb);
+					listaCadenas.add(new Quadruple("CADENA", new Label(texto), lb));
+				} else if (p.getTipoParametro() == 1) {
+					cb.addQuadruples(p.getIntermediateCode());
+					TemporalIF temp = p.getTemporal();
+					cb.addQuadruple("WRITEINT", temp);
+				} else if (p.getTipoParametro() == 2) {
+					TemporalIF temp = p.getTemporal();
+					cb.addQuadruples(p.getIntermediateCode());
+					cb.addQuadruple("WRITEBOOL", temp);
+				}
+				s.setIntermediateCode(cb.create());
+				RESULT = s;
+:};
+parametro ::= expresion:e {:
+				ScopeIF scope = scopeManager.getCurrentScope();
+				TemporalFactory tF = new TemporalFactory(scope);
+				TemporalIF tmp = e.getTemporal();
+				if (e.isLogica()) {
+					Parametro p = new Parametro(2);
+					p.setIntermediateCode(e.getIntermediateCode());
+					p.setTemporal(tmp);
+					RESULT = p;
+				} else {
+					Parametro p = new Parametro(1);
+					p.setIntermediateCode(e.getIntermediateCode());
+					p.setTemporal(tmp);
+					RESULT = p;
+				}
+				
+		:} | CADENACARACTERES:lex {: 
+				Parametro p = new Parametro(0, lex.getLexema());
+				RESULT = p;
+		:};
+
+//sentencia Return 
+sentenciaReturn ::= RETURN expresion:e DELIMPUNTOCOMA {:
+		// este no terminal propaga informacion sobre el tipo de return para comprobaciones semanticas
+				ScopeIF scope = scopeManager.getCurrentScope();
+				SentenciaReturn sR = new SentenciaReturn();
+				sR.setLogico(e.isLogica());
+				sR.setValor(e.getValor());
+				RESULT = sR;
+:};   
+
+
+
+//sentencia llamada procedimiento
+sentenciaProcedimiento ::= exprFuncion:eF DELIMPUNTOCOMA {:
+				ScopeIF scope = scopeManager.getCurrentScope();
+				SentenciaProcedimiento sP = new SentenciaProcedimiento();
+				RESULT = sP;
+:};
+
+
+
+//expresiones
+expresion ::=       expresion:ex1 operadorLogico:opl expresion:ex2 {:
+                    if ((!ex1.isLogica()) || (!ex2.isLogica())) {
+                    	semanticErrorManager.semanticFatalError("En una expresion logica no puede haber expresiones con enteros - error en la linea " + opl.getLinea());
+                    }
+                    Expresion e = new Expresion(true);
+                    if (ex1.getValor() != 0 && ex2.getValor() != 0) {
+                    	e.setValor(1);
+                    } else {
+                    	e.setValor(0);
+                    }
+                    ScopeIF scope = scopeManager.getCurrentScope();
+                    TemporalFactory tf = new TemporalFactory(scope);
+                    IntermediateCodeBuilder cb = new IntermediateCodeBuilder(scope);
+                    TemporalIF temp1 = ex1.getTemporal();
+                    TemporalIF temp2 = ex2.getTemporal();
+                    TemporalIF temp = tf.create();
+                    cb.addQuadruples(ex1.getIntermediateCode());
+                    cb.addQuadruples(ex2.getIntermediateCode());
+                    cb.addQuadruple("AND", temp, temp1, temp2);
+                    e.setTemporal(temp);
+                    e.setIntermediateCode(cb.create());
+                    
+                    RESULT = e;
+                    
+                    
+			:} | expresion:ex1 operadorRelacional:op expresion:ex2 {: 
+                    if ((ex1.isLogica()) || (ex2.isLogica())) {
+                    	semanticErrorManager.semanticFatalError("Los operadores relacionales solo usan expresiones de enteros - error en la linea " + op.getLine());
+                    }
+                    Expresion e = new Expresion(true);
+                    ScopeIF scope = scopeManager.getCurrentScope();
+                    TemporalFactory tf = new TemporalFactory(scope);
+                    IntermediateCodeBuilder cb = new IntermediateCodeBuilder(scope);
+                    TemporalIF temp1 = ex1.getTemporal();
+                    TemporalIF temp2 = ex2.getTemporal();
+                    TemporalIF temp = tf.create();
+                    cb.addQuadruples(ex1.getIntermediateCode());
+                    cb.addQuadruples(ex2.getIntermediateCode());
+                    if (!op.isDistinto()) {
+                    	cb.addQuadruple("GR", temp, temp1, temp2);
+                    	if (ex1.getValor() > ex2.getValor()) {
+                    		e.setValor(1);
+                    	} else {
+                    		e.setValor(0);
+                    	}
+                    } else if (op.isDistinto()) {
+                    	cb.addQuadruple("EQ", temp, temp1, temp2);
+                    	cb.addQuadruple("NOT", temp, temp);
+                    	if (ex1.getValor() != ex2.getValor()) {
+                    		e.setValor(1);
+                    	} else {
+                    		e.setValor(0);
+                    	}
+                    }
+                    e.setTemporal(temp);
+                    e.setIntermediateCode(cb.create());
+                 
+                    RESULT = e;
+                    
+                    
+            :} | expresion:ex1 operadorAritmetico:op expresion:ex2 {:
+            		if ((ex1.isLogica()) || (ex2.isLogica())) {
+                    	semanticErrorManager.semanticFatalError("Los operadores aritmeticos solo usan expresiones de enteros - error en la linea " + op.getLine());
+                    }
+                    Expresion e = new Expresion(false);
+                    ScopeIF scope = scopeManager.getCurrentScope();
+                    TemporalFactory tf = new TemporalFactory(scope);
+                    IntermediateCodeBuilder cb = new IntermediateCodeBuilder(scope);
+                    TemporalIF temp1 = ex1.getTemporal();
+                    TemporalIF temp2 = ex2.getTemporal();
+                    TemporalIF temp = tf.create();
+                    cb.addQuadruples(ex1.getIntermediateCode());
+                    cb.addQuadruples(ex2.getIntermediateCode());
+                    if (!op.isMult()) {
+                    	cb.addQuadruple("SUB", temp, temp1, temp2);
+                    	e.setValor(ex1.getValor() - ex2.getValor());
+                    } else if (op.isMult()) {
+                    	cb.addQuadruple("MULT", temp, temp1, temp2);
+                    	e.setValor(ex1.getValor() * ex2.getValor());
+                    
+                    } 
+                    e.setTemporal(temp);
+                    e.setIntermediateCode(cb.create());
+                  
+                    RESULT = e;
+                     
+            :} | expresionAccesoRegistro:ear {:
+                    Expresion e = new Expresion();
+                    e.setLogica(ear.isLogica());
+                    ScopeIF scope = scopeManager.getCurrentScope();
+                    TemporalFactory tF = new TemporalFactory(scope);
+                    IntermediateCodeBuilder cb = new IntermediateCodeBuilder(scope);
+                   	cb.addQuadruples(ear.getIntermediateCode());
+                   	TemporalIF temp1 = tF.create();
+                   	e.setIntermediateCode(cb.create());
+                   	TemporalIF temp = ear.getTemporal();
+                   	cb.addQuadruple("MVP", temp1, temp);
+                   	e.setTemporal(temp1);
+                   	e.setValor(ear.getValor());
+                   	RESULT = e;
+                    
+            :} | exprFuncion:eF {:
+            
+            // en esta produccion se genera el unico codigo intermedio y final relativo a funciones. Se 
+            // devuelve siempre 0 cuando hay una invocacion semanticamente valida de una funcion o procedimiento.
+            
+					Expresion e = new Expresion();
+					
+					if (eF.isProcedure()) {
+						semanticErrorManager.semanticFatalError("No se puede usar un procedimiento como una expresion");
+					}
+            		ScopeIF scope = scopeManager.getCurrentScope();
+            		IntermediateCodeBuilder cb = new IntermediateCodeBuilder(scope);
+                    SymbolTableIF symbolTable = scope.getSymbolTable(); 
+                    TemporalFactory tF = new TemporalFactory(scope);
+                    TemporalIF temp1 = tF.create();
+                    cb.addQuadruple("MV", temp1, 0);
+                    e.setIntermediateCode(cb.create());
+                    e.setTemporal(temp1);
+            		e.setLogica(eF.isLogica());
+            		RESULT = e;
+			:} | operando:op {:
+                    	Expresion e = new Expresion();
+                    	ScopeIF scope = scopeManager.getCurrentScope();
+                    	SymbolTableIF symbolTable = scope.getSymbolTable();
+                    	TemporalFactory tf = new TemporalFactory(scope);
+                    	IntermediateCodeBuilder cb = new IntermediateCodeBuilder(scope);
+                    	TemporalIF temp = tf.create();
+                    	if (op.getTipo() == 0) {
+                    		e.setLogica(true);
+                    		if (op.getId().equals("True")) {
+                    			Value valor = new Value(1);
+                    			e.setValor(1);
+                    			e.setLogica(true);
+                    			cb.addQuadruple("MV", temp, valor);	
+                      		} else if (op.getId().equals("False")) {
+                      			Value valor = new Value(0);
+                      			cb.addQuadruple("MV", temp, valor);
+                      			e.setValor(0);
+                    			e.setLogica(true);                   		
+                      		} else {
+                      			semanticErrorManager.semanticFatalError("Las variables o expresiones logicas solo pueden tener valor \"True\" o \"False\"");
+                      		}
+                    	} else if (op.getTipo() == 1) {
+                    		SymbolIF simbolo = scopeManager.searchSymbol(op.getId().toLowerCase());
+                    		if (simbolo.getType().getName().equals("LOGICO")) {
+                    			e.setLogica(true);
+                    		} else {
+                    			e.setLogica(false);
+                    		}
+                    		if (simbolo instanceof SymbolConstant) {
+                    			
+                    			if (((SymbolConstant)simbolo).getType().getName().equals("ENTERO")) {
+                    				e.setLogica(false);
+                    				Value valor = new Value(Integer.parseInt(((SymbolConstant)simbolo).getValor()));
+                    				e.setValor(Integer.parseInt(((SymbolConstant)simbolo).getValor()));
+                    				cb.addQuadruple("MV", temp, valor);
+                    			} else {
+                    				e.setLogica(true);
+                    				if (((SymbolConstant)simbolo).getValor().equals("True")) {
+                    					Value valor = new Value(1);
+                    					cb.addQuadruple("MV", temp, valor);
+                    					e.setValor(1);
+                    				} else {
+                    					Value valor = new Value(0);
+                    					cb.addQuadruple("MV", temp, valor);
+                    					e.setValor(0);
+                    				}
+                    			
+                    			}
+                      			
+                    		} else if ((simbolo instanceof SymbolVariable)) {
+                    			e.setValor(((SymbolVariable)scopeManager.searchSymbol(op.getId().toLowerCase())).getValor());
+                    			if (((SymbolVariable)scopeManager.searchSymbol(op.getId().toLowerCase())).getType().getName().equals("LOGICO")) {
+                    				e.setLogica(true);
+                    			} else { 
+                    				e.setLogica(false);
+                    			}
+            
+                    		} else {
+                    			semanticErrorManager.semanticFatalError("Hay un problema con el identificador  " + op.getId());
+                    		}
+                    		Variable var = new Variable(op.getId().toLowerCase(), simbolo.getScope());
+                    		cb.addQuadruple("MV", temp, var);
+                    			
+                    	
+                    	 } else if (op.getTipo() == 2) {
+                    		e.setLogica(false);
+                    		int num = Integer.parseInt(op.getId());
+                    		e.setValor(num);
+                    		Value valor = new Value(num);
+                    		cb.addQuadruple("MV", temp, valor);
+                    	 }
+                    	
+                    	e.setTemporal(temp);
+                    	e.setIntermediateCode(cb.create());
+                    	
+                    	RESULT = e;
+                    	
+		:} |  PARENTESISAP expresion:e1 PARENTESISCIERRE {:
+				Expresion e = new Expresion();
+                ScopeIF scope = scopeManager.getCurrentScope();
+                TemporalFactory tf = new TemporalFactory(scope);
+                IntermediateCodeBuilder cb = new IntermediateCodeBuilder(scope);
+                e.setLogica(e1.isLogica());
+                TemporalIF temp = e1.getTemporal();
+                cb.addQuadruples(e1.getIntermediateCode());
+                e.setTemporal(temp);
+                e.setIntermediateCode(cb.create());
+                RESULT = e;
+                
+		:};
+                    
+operando ::= BOOLEANO:id {: 
+				Operando operando = new Operando(id.getLexema(), 0);
+				RESULT = operando;
+		:} | IDENTIFICADOR:id {:
+				ScopeIF scope = scopeManager.getCurrentScope();
+				SymbolTableIF symbolTable = scope.getSymbolTable();
+				if(!scopeManager.containsSymbol(id.getLexema().toLowerCase())) {
+					semanticErrorManager.semanticFatalError("No existe ningun simbolo de nombre " + id.getLexema() + " en ningun ambito alcanzable - error en la linea " + id.getLine());
+				}
+				Operando operando = new Operando(id.getLexema().toLowerCase(), 1);
+				RESULT = operando;
+		:} | ENTERO: id {:
+				ScopeIF scope = scopeManager.getCurrentScope();
+				Operando operando = new Operando(id.getLexema(), 2);
+				RESULT = operando;
+		:};
+	
+operadorRelacional ::= DISTINTO:a {:
+				OperadorRelacional op = new OperadorRelacional(true, a.getLine());
+				RESULT = op;
+		:} | MAYOR:a {:
+				OperadorRelacional op = new OperadorRelacional(false, a.getLine());
+				RESULT = op;
+		:};        
+		                   
+operadorAritmetico ::= MINUS:minus {:
+			OperadorAritmetico op = new OperadorAritmetico(false, minus.getLine());
+			RESULT = op;
+		:} | MULT:mult {:
+				OperadorAritmetico op = new OperadorAritmetico(true, mult.getLine());
+				RESULT = op;
+		:}; 
+operadorLogico ::= AND:a {:
+				OperadorLogico op = new OperadorLogico(a.getLine());
+				RESULT = op;
+		:};                   
+                                              
+//expresion de acceso a campos de registros                         
+expresionAccesoRegistro ::= IDENTIFICADOR:id ACCESO:a IDENTIFICADOR:campo {:
+				ExpresionAccesoRegistro ear = new ExpresionAccesoRegistro();
+				ScopeIF scope = scopeManager.getCurrentScope();
+				TypeTableIF tablaTipos = scope.getTypeTable();
+				SymbolTableIF symbolTable = scope.getSymbolTable();
+				
+				//Comprobaciones semanticas
+				if (!scopeManager.containsSymbol(id.getLexema().toLowerCase())) {
+					semanticErrorManager.semanticFatalError("El simbolo " + id.getLexema() + " no existe - Error en la linea " + a.getLine());
+				}
+				try {
+					TypeRecord tipo = (TypeRecord) scopeManager.searchSymbol(id.getLexema().toLowerCase()).getType();
+					if (!tipo.getNames().contains(campo.getLexema().toLowerCase())) {
+						semanticErrorManager.semanticFatalError("El registro " + id.getLexema() + " no contiene un campo de nombre " + 
+						campo.getLexema() + " - Error en la linea " + campo.getLine());
+					}
+				} catch (ClassCastException e) {
+					semanticErrorManager.semanticFatalError("El simbolo " + id.getLexema() + " no es del tipo REGISTRO - Error en la linea " + id.getLine());
+				}
+				TemporalFactory tF = new TemporalFactory(scope);
+                IntermediateCodeBuilder cb = new IntermediateCodeBuilder(scope);
+                int tipoIndex = ((TypeRecord) scopeManager.searchSymbol(id.getLexema().toLowerCase()).getType()).getNames().indexOf(campo.getLexema().toLowerCase());
+                String tipo = ((TypeRecord) scopeManager.searchSymbol(id.getLexema().toLowerCase()).getType()).getCampos().get(tipoIndex).getName();
+                ear.setLogica(tipo.equals("LOGICO"));
+                TemporalIF temp = tF.create();
+                TemporalIF temp1 = tF.create();
+                TemporalIF temp2 = tF.create();
+                TemporalIF temp3 = tF.create();
+                SymbolIF sV = scopeManager.searchSymbol(id.getLexema().toLowerCase());
+                Variable var = new Variable(sV.getName().toLowerCase(), sV.getScope());
+                
+                //generacion del  codigo intermedio que calcula el desplazamiento
+                cb.addQuadruple("MVA", temp1, var);
+                cb.addQuadruple("MV", temp2, tipoIndex);
+                cb.addQuadruple("SUB", temp3, temp1, temp2);
+                
+                ear.setTemporal(temp3);
+                ear.setIntermediateCode(cb.create());
+                ear.setValor(ear.getValor());
+                ear.setId(id.getLexema().toLowerCase());
+                ear.setCampo(campo.getLexema());
+				
+				int valor = ((SymbolVariable) scopeManager.searchSymbol(id.getLexema().toLowerCase())).getValorCampo(campo.getLexema());
+				ear.setValor(valor);
+	
+				RESULT = ear;
+	
+:} | IDENTIFICADOR:id ACCESO:a expresionAccesoRegistro:exp {:
+		semanticErrorManager.semanticFatalError("No se permiten registros como campos de otros registros - error en la linea " + a.getLexema());
+:}; 
+
+//invocación de funciones                    
+exprFuncion ::= IDENTIFICADOR:id PARENTESISAP listaParametrosInvocacion:lpi PARENTESISCIERRE {:
+				ScopeIF scope = scopeManager.getCurrentScope();
+				SymbolTableIF simbolTable = scope.getSymbolTable();
+				//Comprobaciones semanticas 
+				if (!scopeManager.containsSymbol(id.getLexema().toLowerCase()) && (!((scopeManager.searchSymbol(id.getLexema().toLowerCase()) instanceof SymbolFunction))  || ((scopeManager.searchSymbol(id.getLexema().toLowerCase()) instanceof SymbolProcedure)))) {
+				
+					semanticErrorManager.semanticFatalError(id.getLexema() + " no existe o no es identificador de una funcion - error en la linea " + id.getLine());
+				}
+				try {
+					if (scopeManager.searchSymbol(id.getLexema().toLowerCase()) instanceof SymbolFunction) {
+						
+						for (int i = 0; i < ((SymbolFunction) scopeManager.searchSymbol(id.getLexema().toLowerCase())).getTipos().size() ; i++) {
+							if (lpi.getTipos().get(i) != ((SymbolFunction) scopeManager.searchSymbol(id.getLexema().toLowerCase())).getTipos().get(i)) {
+								semanticErrorManager.semanticFatalError("No coinciden los parametros con los declarados en la funcion " + id.getLexema() + " - error en la linea " + id.getLine());
+							}
+						}
+					} else if (scopeManager.searchSymbol(id.getLexema().toLowerCase()) instanceof SymbolProcedure) {
+						for (int i = 0; i < ((SymbolProcedure) scopeManager.searchSymbol(id.getLexema().toLowerCase())).getTipos().size() ; i++) {
+							if (lpi.getTipos().get(i) != ((SymbolProcedure) scopeManager.searchSymbol(id.getLexema().toLowerCase())).getTipos().get(i)) {
+								semanticErrorManager.semanticFatalError("No coinciden los parametros con los declarados en la funcion " + id.getLexema() + " - error en la linea " + id.getLine());
+							}
+						}
+					}
+				} catch (Exception e) {
+					semanticErrorManager.semanticFatalError("Ha habido un problema con la invocacion de la funcion " + id.getLexema() + "- error en la linea " + id.getLine());
+				}
+				if (scopeManager.searchSymbol(id.getLexema().toLowerCase()) instanceof SymbolFunction) {
+					ExprFuncion eF = new ExprFuncion(((SymbolFunction) (scopeManager.searchSymbol(id.getLexema().toLowerCase()))).isRetorno());
+					eF.setProcedure(false);
+					RESULT = eF;
+				} else {
+					ExprFuncion eF = new ExprFuncion();
+					eF.setProcedure(true);
+					RESULT = eF;
+				}
+				
+				
+		:} | IDENTIFICADOR:id PARENTESISAP PARENTESISCIERRE {:
+						
+				ScopeIF scope = scopeManager.getCurrentScope();
+				SymbolTableIF simbolTable = scope.getSymbolTable();
+				//Comprobaciones semanticas
+				if (!scopeManager.containsSymbol(id.getLexema().toLowerCase()) && (!((scopeManager.searchSymbol(id.getLexema().toLowerCase()) instanceof SymbolFunction))  || ((scopeManager.searchSymbol(id.getLexema().toLowerCase()) instanceof SymbolProcedure)))) {
+					semanticErrorManager.semanticFatalError(id.getLexema() + " no existe o no es identificador de una funcion - error en la linea " + id.getLine());
+				}
+				if (scopeManager.searchSymbol(id.getLexema().toLowerCase()) instanceof SymbolFunction) {
+					ExprFuncion eF = new ExprFuncion(((SymbolFunction) (scopeManager.searchSymbol(id.getLexema().toLowerCase()))).isRetorno());
+					if (((SymbolFunction) scopeManager.searchSymbol(id.getLexema().toLowerCase())).getTipos() != null) {
+						semanticErrorManager.semanticFatalError("La funcion " + id.getLexema() + " no puede invocarse sin argumentos - error en la linea " + id.getLine());
+					}
+					eF.setProcedure(false);
+					RESULT = eF;
+				} else {
+					ExprFuncion eF = new ExprFuncion();
+					if (((SymbolProcedure) scopeManager.searchSymbol(id.getLexema().toLowerCase())).getTipos() != null) {
+						semanticErrorManager.semanticFatalError("El procedimiento " + id.getLexema() + " no puede invocarse sin argumentos - error en la linea " + id.getLine());
+					}
+					eF.setProcedure(true);
+					RESULT = eF;
+				}
+		
+		:};  
+		       
+listaParametrosInvocacion ::= expresion:e {:
+				ListaParametrosInvocacion lpi = new ListaParametrosInvocacion();
+				lpi.addTipo(e.isLogica());
+				RESULT = lpi;
+:} | expresion:e DELIMLISTA listaParametrosInvocacion:lpi {:
+				ScopeIF scope = scopeManager.getCurrentScope();
+				lpi.addTipo(e.isLogica());
+				RESULT = lpi;
+		:};                  
+                    

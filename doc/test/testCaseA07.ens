@@ -1,0 +1,72 @@
+;Quadruple - [VARGLOBAL x, 0, null]
+MOVE #0, /65535
+;Quadruple - [WRITESTRING L_0, null, null]
+WRSTR /L_0
+;Quadruple - [MV T_0, 5, null]
+MOVE #5, /65534
+;Quadruple - [MVA T_1, x, null]
+MOVE #65535, /65533
+;Quadruple - [STP T_1, T_0, null]
+MOVE /65533, .R1
+MOVE /65534, [.R1]
+;Quadruple - [MV T_2, x, null]
+MOVE /65535, /65532
+;Quadruple - [MV T_3, 1, null]
+MOVE #1, /65531
+;Quadruple - [GR T_4, T_2, T_3]
+CMP /65532, /65531
+MOVE #0, /65530
+BN /NEGATIVO0 
+BZ /NEGATIVO0 
+MOVE #1, /65530
+NEGATIVO0:
+;Quadruple - [BRF T_4, L_3, null]
+CMP /65530, #0 
+BZ /L_3
+;Quadruple - [INL L_2, null, null]
+L_2:
+;Quadruple - [MV T_5, x, null]
+MOVE /65535, /65529
+;Quadruple - [WRITEINT T_5, null, null]
+WRINT /65529
+;Quadruple - [MV T_6, x, null]
+MOVE /65535, /65528
+;Quadruple - [MV T_7, 1, null]
+MOVE #1, /65527
+;Quadruple - [SUB T_8, T_6, T_7]
+SUB /65528, /65527
+MOVE .A , /65526
+;Quadruple - [MVA T_9, x, null]
+MOVE #65535, /65525
+;Quadruple - [STP T_9, T_8, null]
+MOVE /65525, .R1
+MOVE /65526, [.R1]
+;Quadruple - [MV T_2, x, null]
+MOVE /65535, /65532
+;Quadruple - [MV T_3, 1, null]
+MOVE #1, /65531
+;Quadruple - [GR T_4, T_2, T_3]
+CMP /65532, /65531
+MOVE #0, /65530
+BN /NEGATIVO1 
+BZ /NEGATIVO1 
+MOVE #1, /65530
+NEGATIVO1:
+;Quadruple - [BRT T_4, L_2, null]
+CMP /65530, #0 
+BNZ /L_2
+;Quadruple - [INL L_3, null, null]
+L_3:
+;Quadruple - [NOP null, null, null]
+NOP
+;HALT
+HALT
+;Quadruple - [CADENA CONTROL FLUJO WHILE, L_0, null]
+L_0: DATA "CONTROL FLUJO WHILE" 
+
+;Quadruple - [CADENA True, L_true, null]
+L_true: DATA "True" 
+
+;Quadruple - [CADENA False, L_false, null]
+L_false: DATA "False" 
+

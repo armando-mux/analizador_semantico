@@ -1,0 +1,60 @@
+;Quadruple - [VARGLOBAL t, 0, null]
+MOVE #0, /65535
+;Quadruple - [VARGLOBAL x, 0, null]
+MOVE #0, /65534
+;Quadruple - [WRITESTRING L_0, null, null]
+WRSTR /L_0
+;Quadruple - [MV T_0, 2, null]
+MOVE #2, /65533
+;Quadruple - [MV T_1, 1, null]
+MOVE #1, /65532
+;Quadruple - [SUB T_2, T_0, T_1]
+SUB /65533, /65532
+MOVE .A , /65531
+;Quadruple - [MVA T_3, x, null]
+MOVE #65534, /65530
+;Quadruple - [STP T_3, T_2, null]
+MOVE /65530, .R1
+MOVE /65531, [.R1]
+;Quadruple - [WRITESTRING L_1, null, null]
+WRSTR /L_1
+;Quadruple - [MV T_4, x, null]
+MOVE /65534, /65529
+;Quadruple - [WRITEINT T_4, null, null]
+WRINT /65529
+;Quadruple - [MV T_5, 1, null]
+MOVE #1, /65528
+;Quadruple - [MVA T_6, t, null]
+MOVE #65535, /65527
+;Quadruple - [STP T_6, T_5, null]
+MOVE /65527, .R1
+MOVE /65528, [.R1]
+;Quadruple - [WRITESTRING L_3, null, null]
+WRSTR /L_3
+;Quadruple - [MV T_7, t, null]
+MOVE /65535, /65526
+;Quadruple - [WRITEBOOL T_7, null, null]
+CMP /65526, #0 
+BZ /L_WRITEFALSE0 
+WRSTR /L_true 
+BR /L_END0
+L_WRITEFALSE0: 
+WRSTR /L_false 
+L_END0:
+;HALT
+HALT
+;Quadruple - [CADENA VARIABLES Y ARITMETICA SIMPLE, L_0, null]
+L_0: DATA "VARIABLES Y ARITMETICA SIMPLE" 
+
+;Quadruple - [CADENA x(1):, L_1, null]
+L_1: DATA "x(1):" 
+
+;Quadruple - [CADENA t(true):, L_3, null]
+L_3: DATA "t(true):" 
+
+;Quadruple - [CADENA True, L_true, null]
+L_true: DATA "True" 
+
+;Quadruple - [CADENA False, L_false, null]
+L_false: DATA "False" 
+

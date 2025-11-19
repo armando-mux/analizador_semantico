@@ -1,0 +1,36 @@
+-- salida 
+
+procedure testCase02 () is
+
+MAYORDEEDAD: constant := 17;
+MAYORDEEDAD1: constant := 19;
+CIERTO: constant := True;
+FALSO: constant := False;
+
+type Tpersona is record 
+	dni: Integer; 
+	edad : Integer; 
+	casado : Boolean; 
+end record;
+
+type Tpersonal is record 
+	dNi: Integer; 
+	edad : Integer; 
+	cAsado : Boolean; 
+	
+end record;
+
+	x, y: Integer;
+	T, r, e: Boolean;
+	armando: Tpersonal;
+	
+
+begin
+	armando.Dni := 4;
+	armando.casado := armando.DnI /= 5;
+	while armando.Dni > 0 loop
+		Put_line(armando.Dni);
+		Put_line(" \n");
+		armando.dni := armando.dni -1;
+	end loop;
+end testCase02;

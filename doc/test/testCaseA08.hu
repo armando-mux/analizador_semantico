@@ -1,0 +1,40 @@
+-- funciones paso por referencia
+
+
+procedure testCase08 () is
+
+z: Integer;
+c, d: Boolean;
+
+a,b,y,x: Integer;
+
+procedure resta ()  is
+
+begin
+	
+	x := 5;
+	
+
+end reSta;
+
+procedure reSta2 (c, y: out Integer; a: out Boolean)  is
+
+begin
+	
+	rEsta();
+	a := True;
+	
+	
+
+end resta2;
+
+
+begin
+
+	y := 10;
+	resta2(a, b, c);
+
+	
+			
+
+end testCase08;

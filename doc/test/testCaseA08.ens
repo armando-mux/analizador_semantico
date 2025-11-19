@@ -1,0 +1,29 @@
+;Quadruple - [VARGLOBAL a, 0, null]
+MOVE #0, /65535
+;Quadruple - [VARGLOBAL b, 0, null]
+MOVE #0, /65534
+;Quadruple - [VARGLOBAL c, 0, null]
+MOVE #0, /65533
+;Quadruple - [VARGLOBAL d, 0, null]
+MOVE #0, /65532
+;Quadruple - [VARGLOBAL x, 0, null]
+MOVE #0, /65531
+;Quadruple - [VARGLOBAL y, 0, null]
+MOVE #0, /65530
+;Quadruple - [VARGLOBAL z, 0, null]
+MOVE #0, /65529
+;Quadruple - [MV T_2, 10, null]
+MOVE #10, /65526
+;Quadruple - [MVA T_3, y, null]
+MOVE #65530, /65525
+;Quadruple - [STP T_3, T_2, null]
+MOVE /65525, .R1
+MOVE /65526, [.R1]
+;HALT
+HALT
+;Quadruple - [CADENA True, L_true, null]
+L_true: DATA "True" 
+
+;Quadruple - [CADENA False, L_false, null]
+L_false: DATA "False" 
+

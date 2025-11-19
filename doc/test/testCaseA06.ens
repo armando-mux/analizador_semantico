@@ -1,0 +1,54 @@
+;Quadruple - [VARGLOBAL a, 0, null]
+MOVE #0, /65535
+;Quadruple - [VARGLOBAL b, 0, null]
+MOVE #0, /65534
+;Quadruple - [VARGLOBAL z, 0, null]
+MOVE #0, /65533
+;Quadruple - [WRITESTRING L_0, null, null]
+WRSTR /L_0
+;Quadruple - [MV T_0, 5, null]
+MOVE #5, /65532
+;Quadruple - [MVA T_1, a, null]
+MOVE #65535, /65531
+;Quadruple - [STP T_1, T_0, null]
+MOVE /65531, .R1
+MOVE /65532, [.R1]
+;Quadruple - [MV T_2, 8, null]
+MOVE #8, /65530
+;Quadruple - [MV T_3, a, null]
+MOVE /65535, /65529
+;Quadruple - [SUB T_4, T_2, T_3]
+SUB /65530, /65529
+MOVE .A , /65528
+;Quadruple - [MVA T_5, b, null]
+MOVE #65534, /65527
+;Quadruple - [STP T_5, T_4, null]
+MOVE /65527, .R1
+MOVE /65528, [.R1]
+;Quadruple - [MV T_8, 0, null]
+MOVE #0, /65524
+;Quadruple - [MVA T_9, z, null]
+MOVE #65533, /65523
+;Quadruple - [STP T_9, T_8, null]
+MOVE /65523, .R1
+MOVE /65524, [.R1]
+;Quadruple - [WRITESTRING L_1, null, null]
+WRSTR /L_1
+;Quadruple - [MV T_10, z, null]
+MOVE /65533, /65522
+;Quadruple - [WRITEINT T_10, null, null]
+WRINT /65522
+;HALT
+HALT
+;Quadruple - [CADENA SUBPROGRAMAS FUNCIONES, L_0, null]
+L_0: DATA "SUBPROGRAMAS FUNCIONES" 
+
+;Quadruple - [CADENA z(2):, L_1, null]
+L_1: DATA "z(2):" 
+
+;Quadruple - [CADENA True, L_true, null]
+L_true: DATA "True" 
+
+;Quadruple - [CADENA False, L_false, null]
+L_false: DATA "False" 
+

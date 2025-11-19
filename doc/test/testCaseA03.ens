@@ -1,0 +1,76 @@
+;Quadruple - [VARGLOBAL falso, 0, null]
+MOVE #0, /65535
+;Quadruple - [VARGLOBAL uno, 1, null]
+MOVE #1, /65534
+;Quadruple - [VARGLOBAL cierto, 1, null]
+MOVE #1, /65533
+;Quadruple - [MV T_0, 0, null]
+MOVE #0, /65532
+;Quadruple - [MV T_0, falso, null]
+MOVE /65535, /65532
+;Quadruple - [WRITEBOOL T_0, null, null]
+CMP /65532, #0 
+BZ /L_WRITEFALSE0 
+WRSTR /L_true 
+BR /L_END0
+L_WRITEFALSE0: 
+WRSTR /L_false 
+L_END0:
+;Quadruple - [WRITESTRING L_1, null, null]
+WRSTR /L_1
+;Quadruple - [WRITESTRING L_2, null, null]
+WRSTR /L_2
+;Quadruple - [MV T_1, 1, null]
+MOVE #1, /65531
+;Quadruple - [MV T_1, cierto, null]
+MOVE /65533, /65531
+;Quadruple - [WRITEBOOL T_1, null, null]
+CMP /65531, #0 
+BZ /L_WRITEFALSE1 
+WRSTR /L_true 
+BR /L_END1
+L_WRITEFALSE1: 
+WRSTR /L_false 
+L_END1:
+;Quadruple - [WRITESTRING L_4, null, null]
+WRSTR /L_4
+;Quadruple - [MV T_2, 0, null]
+MOVE #0, /65530
+;Quadruple - [MV T_2, falso, null]
+MOVE /65535, /65530
+;Quadruple - [WRITEBOOL T_2, null, null]
+CMP /65530, #0 
+BZ /L_WRITEFALSE2 
+WRSTR /L_true 
+BR /L_END2
+L_WRITEFALSE2: 
+WRSTR /L_false 
+L_END2:
+;Quadruple - [WRITESTRING L_6, null, null]
+WRSTR /L_6
+;Quadruple - [MV T_3, 1, null]
+MOVE #1, /65529
+;Quadruple - [MV T_3, uno, null]
+MOVE /65534, /65529
+;Quadruple - [WRITEINT T_3, null, null]
+WRINT /65529
+;HALT
+HALT
+;Quadruple - [CADENA CONSTANTES, L_1, null]
+L_1: DATA "CONSTANTES" 
+
+;Quadruple - [CADENA CIERTO(true):, L_2, null]
+L_2: DATA "CIERTO(true):" 
+
+;Quadruple - [CADENA FALSO(false):, L_4, null]
+L_4: DATA "FALSO(false):" 
+
+;Quadruple - [CADENA UNO(1):, L_6, null]
+L_6: DATA "UNO(1):" 
+
+;Quadruple - [CADENA True, L_true, null]
+L_true: DATA "True" 
+
+;Quadruple - [CADENA False, L_false, null]
+L_false: DATA "False" 
+

@@ -1,0 +1,170 @@
+;Quadruple - [VARGLOBAL r, 0, null]
+MOVE #0, /65535
+;Quadruple - [VARGLOBAL mayordeedad, 17, null]
+MOVE #17, /65534
+;Quadruple - [VARGLOBAL t, 0, null]
+MOVE #0, /65533
+;Quadruple - [VARGLOBAL e, 0, null]
+MOVE #0, /65532
+;Quadruple - [VARGLOBAL falso, 0, null]
+MOVE #0, /65531
+;Quadruple - [VARGLOBAL armando, 0, null]
+MOVE #0, /65530
+;Quadruple - [VARGLOBAL x, 0, null]
+MOVE #0, /65527
+;Quadruple - [VARGLOBAL cierto, 1, null]
+MOVE #1, /65526
+;Quadruple - [VARGLOBAL y, 0, null]
+MOVE #0, /65525
+;Quadruple - [VARGLOBAL mayordeedad1, 19, null]
+MOVE #19, /65524
+;Quadruple - [MV T_4, 4, null]
+MOVE #4, /65519
+;Quadruple - [MVA T_1, armando, null]
+MOVE #65530, /65522
+;Quadruple - [MV T_2, 0, null]
+MOVE #0, /65521
+;Quadruple - [SUB T_3, T_1, T_2]
+SUB /65522, /65521
+MOVE .A , /65520
+;Quadruple - [STP T_3, T_4, null]
+MOVE /65520, .R1
+MOVE /65519, [.R1]
+;Quadruple - [MVA T_11, armando, null]
+MOVE #65530, /65512
+;Quadruple - [MV T_12, 0, null]
+MOVE #0, /65511
+;Quadruple - [SUB T_13, T_11, T_12]
+SUB /65512, /65511
+MOVE .A , /65510
+;Quadruple - [MVP T_14, T_13, null]
+MOVE /65510, .R1
+MOVE [.R1], /65509
+;Quadruple - [MV T_15, 5, null]
+MOVE #5, /65508
+;Quadruple - [EQ T_16, T_14, T_15]
+CMP /65509, /65508
+MOVE #0, /65507
+BZ /EQ_TRUE0 
+BR /EQ_END0 
+EQ_TRUE0: 
+MOVE #1, /65507
+EQ_END0:
+;Quadruple - [NOT T_16, T_16, null]
+CMP /65507, #0 
+BZ /ZERO0 
+MOVE #0, /65507
+BR /ONE0 
+ZERO0: 
+MOVE #1, /65507
+ONE0:
+;Quadruple - [MVA T_7, armando, null]
+MOVE #65530, /65516
+;Quadruple - [MV T_8, 2, null]
+MOVE #2, /65515
+;Quadruple - [SUB T_9, T_7, T_8]
+SUB /65516, /65515
+MOVE .A , /65514
+;Quadruple - [STP T_9, T_16, null]
+MOVE /65514, .R1
+MOVE /65507, [.R1]
+;Quadruple - [MVA T_19, armando, null]
+MOVE #65530, /65504
+;Quadruple - [MV T_20, 0, null]
+MOVE #0, /65503
+;Quadruple - [SUB T_21, T_19, T_20]
+SUB /65504, /65503
+MOVE .A , /65502
+;Quadruple - [MVP T_22, T_21, null]
+MOVE /65502, .R1
+MOVE [.R1], /65501
+;Quadruple - [MV T_23, 0, null]
+MOVE #0, /65500
+;Quadruple - [GR T_24, T_22, T_23]
+CMP /65501, /65500
+MOVE #0, /65499
+BN /NEGATIVO0 
+BZ /NEGATIVO0 
+MOVE #1, /65499
+NEGATIVO0:
+;Quadruple - [BRF T_24, L_3, null]
+CMP /65499, #0 
+BZ /L_3
+;Quadruple - [INL L_2, null, null]
+L_2:
+;Quadruple - [MVA T_26, armando, null]
+MOVE #65530, /65497
+;Quadruple - [MV T_27, 0, null]
+MOVE #0, /65496
+;Quadruple - [SUB T_28, T_26, T_27]
+SUB /65497, /65496
+MOVE .A , /65495
+;Quadruple - [MVP T_29, T_28, null]
+MOVE /65495, .R1
+MOVE [.R1], /65494
+;Quadruple - [WRITEINT T_29, null, null]
+WRINT /65494
+;Quadruple - [WRITESTRING L_1, null, null]
+WRSTR /L_1
+;Quadruple - [MVA T_35, armando, null]
+MOVE #65530, /65488
+;Quadruple - [MV T_36, 0, null]
+MOVE #0, /65487
+;Quadruple - [SUB T_37, T_35, T_36]
+SUB /65488, /65487
+MOVE .A , /65486
+;Quadruple - [MVP T_38, T_37, null]
+MOVE /65486, .R1
+MOVE [.R1], /65485
+;Quadruple - [MV T_39, 1, null]
+MOVE #1, /65484
+;Quadruple - [SUB T_40, T_38, T_39]
+SUB /65485, /65484
+MOVE .A , /65483
+;Quadruple - [MVA T_31, armando, null]
+MOVE #65530, /65492
+;Quadruple - [MV T_32, 0, null]
+MOVE #0, /65491
+;Quadruple - [SUB T_33, T_31, T_32]
+SUB /65492, /65491
+MOVE .A , /65490
+;Quadruple - [STP T_33, T_40, null]
+MOVE /65490, .R1
+MOVE /65483, [.R1]
+;Quadruple - [MVA T_19, armando, null]
+MOVE #65530, /65504
+;Quadruple - [MV T_20, 0, null]
+MOVE #0, /65503
+;Quadruple - [SUB T_21, T_19, T_20]
+SUB /65504, /65503
+MOVE .A , /65502
+;Quadruple - [MVP T_22, T_21, null]
+MOVE /65502, .R1
+MOVE [.R1], /65501
+;Quadruple - [MV T_23, 0, null]
+MOVE #0, /65500
+;Quadruple - [GR T_24, T_22, T_23]
+CMP /65501, /65500
+MOVE #0, /65499
+BN /NEGATIVO1 
+BZ /NEGATIVO1 
+MOVE #1, /65499
+NEGATIVO1:
+;Quadruple - [BRT T_24, L_2, null]
+CMP /65499, #0 
+BNZ /L_2
+;Quadruple - [INL L_3, null, null]
+L_3:
+;Quadruple - [NOP null, null, null]
+NOP
+;HALT
+HALT
+;Quadruple - [CADENA  \n, L_1, null]
+L_1: DATA " \n" 
+
+;Quadruple - [CADENA True, L_true, null]
+L_true: DATA "True" 
+
+;Quadruple - [CADENA False, L_false, null]
+L_false: DATA "False" 
+
